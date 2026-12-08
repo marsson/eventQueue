@@ -1,0 +1,13 @@
+{
+    "name": "event-queue-bms-demo",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Stateless Book Management System used to demo Event Queue inbound and outbound flows.",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}

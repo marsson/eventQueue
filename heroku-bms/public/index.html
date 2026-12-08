@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Management System · Event Queue demo</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e3e1da;
+    --accent: #0b5cad; --ok: #1f7a4d; --warn: #a76a00; --bad: #b3261e;
+    --ok-bg: #e5f3ec; --warn-bg: #fbf1dc; --bad-bg: #fbe7e5; --info-bg: #e6eef8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --panel: #1f1f1d; --ink: #ecebe6; --muted: #9b9a94; --line: #34332f;
+      --accent: #6aa8ec; --ok: #5cc28f; --warn: #e2a640; --bad: #f07a70;
+      --ok-bg: #1d3328; --warn-bg: #3a2f17; --bad-bg: #3d1f1c; --info-bg: #1c2a3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 20px 28px 12px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+  header .sub { color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); background: var(--panel); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 0 28px 28px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  section h2 { margin: 0 0 4px; font-size: 14px; font-weight: 650; }
+  section p.hint { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  input[type=text], input[type=date], input[type=number] {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit;
+  }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: progress; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .toggle span { font-size: 13px; }
+  .switch { position: relative; width: 38px; height: 22px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch i { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .15s; }
+  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + i { background: var(--bad); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .feed-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .filters button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.mono, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .tag.in { background: var(--info-bg); color: var(--accent); }
+  .tag.out { background: var(--warn-bg); color: var(--warn); }
+  .tag.accepted, .tag.sent { background: var(--ok-bg); color: var(--ok); }
+  .tag.rejected { background: var(--warn-bg); color: var(--warn); }
+  .tag.error { background: var(--bad-bg); color: var(--bad); }
+  .muted { color: var(--muted); }
+  .empty { padding: 32px; text-align: center; color: var(--muted); }
+  .toast { position: fixed; bottom: 20px; right: 20px; max-width: 420px; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--panel); font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Book Management System</h1>
+  <span class="sub">System of reference for the Event Queue demo</span>
+  <span class="pill" id="sfPill"><span class="dot"></span><span>Salesforce…</span></span>
+  <span class="pill" id="bmsPill"><span class="dot"></span><span>BMS…</span></span>
+</header>
+
+<main>
+  <div class="stack">
+    <section>
+      <h2>Inbound · Publish to Salesforce</h2>
+      <p class="hint">Calls <span class="mono">/services/apexrest/api/books</span> → a <b>BOOK_INBOUND_SERVICE</b> event is created in Queue__c.</p>
+      <label for="bName">Title</label>
+      <input id="bName" type="text" placeholder="Leave blank for a random book">
+      <label for="bAuthor">Author</label>
+      <input id="bAuthor" type="text">
+      <label for="bDate">Release date</label>
+      <input id="bDate" type="date">
+      <div class="row">
+        <button class="primary" data-inbound="single">Publish book</button>
+        <button data-inbound="batch">Publish batch of</button>
+        <input id="bCount" type="number" min="1" max="50" value="10" style="width:64px">
+      </div>
+      <div class="row">
+        <button data-inbound="duplicate" title="Reuses the last externalId so the insert fails on the unique ExternalId__c">Publish duplicate (fails in SF)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Outbound · Chaos controls</h2>
+      <p class="hint">Applied to calls Salesforce makes to <span class="mono">POST /api/books</span>. Use these to show ERROR status, stack traces and retries.</p>
+      <div class="toggle"><span>Simulate outage (503)</span>
+        <label class="switch"><input id="cOutage" type="checkbox"><i></i></label></div>
+      <label for="cRate">Random failure rate (500) — <span id="cRateVal">0</span>%</label>
+      <input id="cRate" type="range" min="0" max="100" step="5" value="0" style="width:100%">
+      <label for="cLatency">Added latency (ms)</label>
+      <input id="cLatency" type="number" min="0" max="60000" step="500" value="0">
+      <label for="cKeyword">Reject titles containing (422)</label>
+      <input id="cKeyword" type="text" value="REJECT">
+      <div class="row"><button id="applyChaos">Apply</button><button id="testConn">Test SF connection</button></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="feed-head">
+      <div>
+        <h2>Activity</h2>
+        <p class="hint" style="margin:0">In-memory only — resets when the dyno restarts.</p>
+      </div>
+      <div class="row filters" style="margin:0">
+        <button data-filter="all" class="on">All</button>
+        <button data-filter="inbound">Inbound</button>
+        <button data-filter="outbound">Outbound</button>
+        <button id="reset">Clear</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>Flow</th><th>Result</th><th>Book</th><th>Ids</th><th>Detail</th></tr></thead>
+      <tbody id="feed"></tbody>
+    </table>
+    <div class="empty" id="empty">No activity yet. Create a Book__c in Salesforce, or publish one from here.</div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  let filter = 'all';
+  let chaosLoaded = false;
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+  async function api(path, body) {
+    const res = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || res.statusText);
+    return json;
+  }
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function pill(el, cls, text) { el.querySelector('.dot').className = 'dot ' + cls; el.lastElementChild.textContent = text; }
+
+  function render(s) {
+    pill($('#sfPill'), s.salesforce.configured ? (s.salesforce.connected ? 'ok' : 'warn') : 'bad',
+      s.salesforce.configured ? (s.salesforce.connected ? 'Salesforce connected' : 'Salesforce configured') : 'Salesforce not configured');
+    const c = s.chaos;
+    const degraded = c.outage || c.failureRate > 0 || c.latencyMs > 0;
+    pill($('#bmsPill'), c.outage ? 'bad' : degraded ? 'warn' : 'ok',
+      c.outage ? 'BMS outage' : degraded ? 'BMS degraded' : 'BMS healthy');
+
+    if (!chaosLoaded) {
+      $('#cOutage').checked = c.outage; $('#cRate').value = c.failureRate; $('#cRateVal').textContent = c.failureRate;
+      $('#cLatency').value = c.latencyMs; $('#cKeyword').value = c.rejectKeyword; chaosLoaded = true;
+    }
+
+    const rows = s.feed.filter((e) => filter === 'all' || e.direction === filter);
+    $('#empty').style.display = rows.length ? 'none' : 'block';
+    $('#feed').innerHTML = rows.map((e) => {
+      const b = e.book || {};
+      return `<tr>
+        <td class="mono">${esc(new Date(e.at).toLocaleTimeString())}</td>
+        <td><span class="tag ${e.direction === 'inbound' ? 'in' : 'out'}">${e.direction === 'inbound' ? 'BMS → SF' : 'SF → BMS'}</span></td>
+        <td><span class="tag ${esc(e.result)}">${esc(e.result)}${e.status ? ' · ' + e.status : ''}</span></td>
+        <td>${b.name ? `<b>${esc(b.name)}</b><br><span class="muted">${esc(b.author || '')}${b.releaseDate ? ' · ' + esc(b.releaseDate) : ''}</span>` : '<span class="muted">—</span>'}</td>
+        <td class="mono">${b.externalId ? esc(b.externalId) : ''}${e.sfId || b.id ? '<br><span class="muted">' + esc(e.sfId || b.id) + '</span>' : ''}</td>
+        <td>${esc(e.message || '')}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function refresh() { try { render(await api('/demo/state')); } catch (e) { /* keep last view */ } }
+
+  document.querySelectorAll('[data-inbound]').forEach((btn) => btn.addEventListener('click', async () => {
+    const mode = btn.dataset.inbound;
+    const body = { mode, count: Number($('#bCount').value) };
+    if (mode === 'single' && $('#bName').value.trim()) {
+      body.book = { name: $('#bName').value.trim(), author: $('#bAuthor').value.trim(), releaseDate: $('#bDate').value || null };
+    }
+    btn.disabled = true;
+    try {
+      const r = await api('/demo/inbound', body);
+      const ok = r.results.filter((x) => x.ok).length;
+      toast(`${ok}/${r.results.length} book(s) accepted by Salesforce`);
+    } catch (e) { toast(e.message); } finally { btn.disabled = false; refresh(); }
+  }));
+
+  $('#cRate').addEventListener('input', () => { $('#cRateVal').textContent = $('#cRate').value; });
+  $('#cOutage').addEventListener('change', () => $('#applyChaos').click());
+  $('#applyChaos').addEventListener('click', async () => {
+    try {
+      await api('/demo/settings', { outage: $('#cOutage').checked, failureRate: Number($('#cRate').value), latencyMs: Number($('#cLatency').value), rejectKeyword: $('#cKeyword').value });
+      toast('Chaos settings applied'); refresh();
+    } catch (e) { toast(e.message); }
+  });
+  $('#testConn').addEventListener('click', async () => {
+    try { const r = await api('/demo/test-connection', {}); toast('Connected to ' + r.instanceUrl); }
+    catch (e) { toast(e.message); } finally { refresh(); }
+  });
+  document.querySelectorAll('[data-filter]').forEach((btn) => btn.addEventListener('click', () => {
+    filter = btn.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('on', b === btn));
+    refresh();
+  }));
+  $('#reset').addEventListener('click', async () => { await api('/demo/reset', {}); refresh(); });
+
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>
