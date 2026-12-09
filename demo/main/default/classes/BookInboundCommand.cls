@@ -1,3 +1,7 @@
+/**
+ * @author: Heitor Araujo on 11/10/2017.
+ */
+
 public with sharing class BookInboundCommand extends AbstractCommand{
 
     private Book bookVO {get; set;}

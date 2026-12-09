@@ -1,3 +1,7 @@
+/**
+ * @author: Heitor Araujo on 11/10/2017.
+ */
+
 public with sharing class BookPublisher {
 
     public void publishInbound(Book book){
@@ -28,7 +32,6 @@ public with sharing class BookPublisher {
                 .build());
 
         eventQueue.setPayload( JSON.serialize(book) );
-
         eventQueue.save();
 
     }

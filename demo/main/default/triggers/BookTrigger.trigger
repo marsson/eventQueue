@@ -9,7 +9,7 @@ trigger BookTrigger on Book__c (after insert) {
 
         if(book.Externalid__c == null) {
 
-            publisher.publishOutbound(Book);
+            publisher.publishOutbound(book);
         }
     }
 }

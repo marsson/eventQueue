@@ -1,3 +1,6 @@
+/**
+ * @author: Heitor Araujo on 12/10/2017.
+ */
 
 public with sharing class BookTransformer {
 

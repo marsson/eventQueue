@@ -106,15 +106,16 @@ Custom metadata type. One row per Event Type. The row's
 
 | DeveloperName | CommandClassName | NamedCredential | Method | Notes |
 | --- | --- | --- | --- | --- |
-| `BOOK_INBOUND_SERVICE` | `BookInboundCommand` | — | — | Inbound. Command class is **not** included in the package. |
-| `BOOK_OUTBOUND_SERVICE` | `BookOutboundCommand` | `BookOutboundHeroku` | POST | Outbound. Command class is **not** included in the package. |
+| `BOOK_INBOUND_SERVICE` | `BookInboundCommand` | — | — | Inbound. Ships in the `demo/` package with `BookInboundCommand`. |
+| `BOOK_OUTBOUND_SERVICE` | `BookOutboundCommand` | `BookOutboundHeroku` | POST | Outbound. Ships in the `demo/` package with `BookOutboundCommand`. |
 | `PARK_OUTBOUND_SERVICE` | `ParkOutboundCommand` | — | POST | Outbound. Command class is **not** included. |
 | `EventUnitTest` | `EventUnitTestCommand` | `BookOutboundHeroku` | POST | Test fixture. Command is a no-op `@IsTest` class. |
 | `EventUnitTestThrowsException` | `MockThrowsExeceptionCommand` | — | POST | Test fixture that always throws. |
 
-The three "real" configurations (`BOOK_*`, `PARK_*`) reference command
-classes that are **not** present in the package source. They are
-stubs meant to be overridden in a subscriber org — see
+The `BOOK_*` configurations and their command classes ship in the `demo/`
+package directory (see [`heroku-bms/`](../../heroku-bms/README.md)).
+`PARK_OUTBOUND_SERVICE` references a command class that is **not** present
+in the source; it is a stub meant to be overridden in a subscriber org — see
 [improvements.md](../improvements.md).
 
 ## `queueEvent__e` (the platform event)

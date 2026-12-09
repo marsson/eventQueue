@@ -47,16 +47,17 @@ Shipped records (custom metadata):
 
 | File | DeveloperName | Command | Named Credential | Method |
 | --- | --- | --- | --- | --- |
-| `Event_Configuration.BOOK_INBOUND_SERVICE.md-meta.xml` | `BOOK_INBOUND_SERVICE` | `BookInboundCommand` | — | — |
-| `Event_Configuration.BOOK_OUTBOUND_SERVICE.md-meta.xml` | `BOOK_OUTBOUND_SERVICE` | `BookOutboundCommand` | `BookOutboundHeroku` | POST |
+| `demo/…/Event_Configuration.BOOK_INBOUND_SERVICE.md-meta.xml` | `BOOK_INBOUND_SERVICE` | `BookInboundCommand` | — | — |
+| `demo/…/Event_Configuration.BOOK_OUTBOUND_SERVICE.md-meta.xml` | `BOOK_OUTBOUND_SERVICE` | `BookOutboundCommand` | `BookOutboundHeroku` | POST |
 | `Event_Configuration.PARK_OUTBOUND_SERVICE.md-meta.xml` | `PARK_OUTBOUND_SERVICE` | `ParkOutboundCommand` | — | POST |
 | `Event_Configuration.EventUnitTest.md-meta.xml` | `EventUnitTest` | `EventUnitTestCommand` | `BookOutboundHeroku` | POST |
 | `Event_Configuration.EventUnitTestThrowsException.md-meta.xml` | `EventUnitTestThrowsException` | `MockThrowsExeceptionCommand` | — | POST |
 
-> The `BOOK_*` and `PARK_*` records reference command classes
-> (`BookInboundCommand`, `BookOutboundCommand`, `ParkOutboundCommand`)
-> that are **not** present in the package source. A subscriber org
-> must either implement those classes or remove the rows.
+> The `BOOK_*` records, the `Book__c` object and the `Book*` classes live in
+> the `demo/` package directory, not in `force-app/`. They work with the
+> Heroku Book Management System in [`heroku-bms/`](../../heroku-bms/README.md).
+> `PARK_OUTBOUND_SERVICE` references `ParkOutboundCommand`, which is **not**
+> present in the source; a subscriber org must implement it or remove the row.
 
 Page layout: `Event_Configuration__mdt-Event Configuration Layout`.
 
